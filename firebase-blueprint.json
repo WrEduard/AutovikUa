@@ -1,0 +1,443 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User calculator preferences, active selections, and theme synced in real time.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "activeVehicleId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "activeStationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "activeFuelForStationBadge": {
+          "type": "string",
+          "enum": ["lpg", "petrol", "diesel"]
+        },
+        "calcMode": {
+          "type": "string",
+          "enum": ["theory", "reality", "compare"]
+        },
+        "horizon": {
+          "type": "string",
+          "enum": ["100", "month", "year", "custom"]
+        },
+        "customKm": {
+          "type": "number",
+          "description": "Custom distance horizon in km (1 to 500000)."
+        },
+        "costBase": {
+          "type": "string",
+          "enum": ["fuel", "fuel_service"]
+        },
+        "sensitivityPct": {
+          "type": "number",
+          "description": "LPG price increase sensitivity percentage (0 to 60)."
+        },
+        "includeWarmupInLpg": {
+          "type": "boolean"
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "serverUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "activeVehicleId",
+        "activeStationId",
+        "activeFuelForStationBadge",
+        "calcMode",
+        "horizon",
+        "customKm",
+        "costBase",
+        "sensitivityPct",
+        "includeWarmupInLpg",
+        "theme",
+        "createdAt",
+        "updatedAt",
+        "serverUpdatedAt"
+      ]
+    },
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "User vehicle profile with odometer, LPG parameters, and fuel configurations.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "fuelSystemLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "odometer": {
+          "type": "number"
+        },
+        "monthlyKm": {
+          "type": "number"
+        },
+        "hasLpg": {
+          "type": "boolean"
+        },
+        "lpgInstallCost": {
+          "type": "number"
+        },
+        "lpgRegistrationCost": {
+          "type": "number"
+        },
+        "lpgInstallOdometer": {
+          "type": "number"
+        },
+        "lpgWarmupPetrolPer100": {
+          "type": "number"
+        },
+        "lpgMaintenanceSurchargePerKm": {
+          "type": "number"
+        },
+        "fuels": {
+          "type": "object",
+          "description": "Map of lpg, petrol, and diesel FuelConfig objects."
+        },
+        "deleted": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "serverUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "name",
+        "fuelSystemLabel",
+        "odometer",
+        "monthlyKm",
+        "hasLpg",
+        "lpgInstallCost",
+        "lpgRegistrationCost",
+        "lpgInstallOdometer",
+        "lpgWarmupPetrolPer100",
+        "lpgMaintenanceSurchargePerKm",
+        "fuels",
+        "createdAt",
+        "updatedAt",
+        "serverUpdatedAt"
+      ]
+    },
+    "StationPreset": {
+      "title": "StationPreset",
+      "description": "Gas station discount and loyalty preset configured by the user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "accentColor": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "instantDiscount": {
+          "type": "object",
+          "description": "Map of instant discount in UAH/L for lpg, petrol, and diesel."
+        },
+        "percentDiscount": {
+          "type": "number"
+        },
+        "cashbackPercent": {
+          "type": "number"
+        },
+        "monthlyLimitLiters": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "deleted": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "serverUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "name",
+        "accentColor",
+        "instantDiscount",
+        "percentDiscount",
+        "cashbackPercent",
+        "monthlyLimitLiters",
+        "note",
+        "createdAt",
+        "updatedAt",
+        "serverUpdatedAt"
+      ]
+    },
+    "RefuelEntry": {
+      "title": "RefuelEntry",
+      "description": "Individual refueling log entry linked to a vehicle.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "vehicleId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fuelType": {
+          "type": "string",
+          "enum": ["lpg", "petrol", "diesel"]
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "odometer": {
+          "type": "number"
+        },
+        "liters": {
+          "type": "number"
+        },
+        "stationName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "pumpPrice": {
+          "type": "number"
+        },
+        "instantDiscount": {
+          "type": "number"
+        },
+        "percentDiscount": {
+          "type": "number"
+        },
+        "cashbackPercent": {
+          "type": "number"
+        },
+        "fullTank": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "deleted": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "serverUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "vehicleId",
+        "fuelType",
+        "date",
+        "odometer",
+        "liters",
+        "stationName",
+        "pumpPrice",
+        "instantDiscount",
+        "percentDiscount",
+        "cashbackPercent",
+        "fullTank",
+        "createdAt",
+        "updatedAt",
+        "serverUpdatedAt"
+      ]
+    },
+    "ServiceEntry": {
+      "title": "ServiceEntry",
+      "description": "Maintenance and service log entry linked to a vehicle.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "vehicleId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["lpg", "engine", "chassis", "other"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "odometer": {
+          "type": "number"
+        },
+        "cost": {
+          "type": "number"
+        },
+        "intervalKm": {
+          "type": "number"
+        },
+        "isLpgSpecific": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "deleted": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "serverUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "vehicleId",
+        "category",
+        "title",
+        "date",
+        "odometer",
+        "cost",
+        "isLpgSpecific",
+        "createdAt",
+        "updatedAt",
+        "serverUpdatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/{settingsId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "User preferences, active calculator selections, and UI theme."
+    },
+    "/users/{userId}/vehicles/{vehicleId}": {
+      "schema": { "$ref": "#/entities/Vehicle" },
+      "description": "User vehicles with fuel configurations and LPG specs."
+    },
+    "/users/{userId}/stations/{stationId}": {
+      "schema": { "$ref": "#/entities/StationPreset" },
+      "description": "User gas station loyalty presets."
+    },
+    "/users/{userId}/refuels/{refuelId}": {
+      "schema": { "$ref": "#/entities/RefuelEntry" },
+      "description": "Refueling history records synced incrementally via serverUpdatedAt."
+    },
+    "/users/{userId}/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceEntry" },
+      "description": "Maintenance and service records synced incrementally via serverUpdatedAt."
+    }
+  }
+}

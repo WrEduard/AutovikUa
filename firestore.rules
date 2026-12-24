@@ -1,0 +1,345 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable hardened helpers (ZERO get()/exists() calls to avoid extra billed reads) ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidFuelType(t) {
+      return t in ['lpg', 'petrol', 'diesel'];
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data is map
+        && data.keys().hasOnly([
+          'ownerId', 'activeVehicleId', 'activeStationId',
+          'activeFuelForStationBadge', 'calcMode', 'horizon',
+          'customKm', 'costBase', 'sensitivityPct',
+          'includeWarmupInLpg', 'theme', 'createdAt', 'updatedAt', 'serverUpdatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.activeVehicleId)
+        && isValidId(data.activeStationId)
+        && isValidFuelType(data.activeFuelForStationBadge)
+        && data.calcMode in ['theory', 'reality', 'compare']
+        && data.horizon in ['100', 'month', 'year', 'custom']
+        && data.customKm is number && data.customKm >= 1 && data.customKm <= 500000
+        && data.costBase in ['fuel', 'fuel_service']
+        && data.sensitivityPct is number && data.sensitivityPct >= -60 && data.sensitivityPct <= 60
+        && data.includeWarmupInLpg is bool
+        && data.theme in ['light', 'dark']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.serverUpdatedAt is timestamp;
+    }
+
+    function isValidVehicle(data, userId, vehicleId) {
+      return data is map
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'name', 'fuelSystemLabel', 'odometer', 'monthlyKm',
+          'hasLpg', 'lpgInstallCost', 'lpgRegistrationCost', 'lpgInstallOdometer',
+          'lpgWarmupPetrolPer100', 'lpgMaintenanceSurchargePerKm', 'fuels',
+          'deleted', 'createdAt', 'updatedAt', 'serverUpdatedAt'
+        ])
+        && data.ownerId == userId
+        && data.id == vehicleId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.fuelSystemLabel is string && data.fuelSystemLabel.size() >= 1 && data.fuelSystemLabel.size() <= 40
+        && data.odometer is number && data.odometer >= 0 && data.odometer <= 5000000
+        && data.monthlyKm is number && data.monthlyKm >= 0 && data.monthlyKm <= 100000
+        && data.hasLpg is bool
+        && data.lpgInstallCost is number && data.lpgInstallCost >= 0 && data.lpgInstallCost <= 1000000
+        && data.lpgRegistrationCost is number && data.lpgRegistrationCost >= 0 && data.lpgRegistrationCost <= 500000
+        && data.lpgInstallOdometer is number && data.lpgInstallOdometer >= 0 && data.lpgInstallOdometer <= 5000000
+        && data.lpgWarmupPetrolPer100 is number && data.lpgWarmupPetrolPer100 >= 0 && data.lpgWarmupPetrolPer100 <= 50
+        && data.lpgMaintenanceSurchargePerKm is number && data.lpgMaintenanceSurchargePerKm >= 0 && data.lpgMaintenanceSurchargePerKm <= 100
+        && data.fuels is map
+        && data.fuels.keys().hasOnly(['lpg', 'petrol', 'diesel'])
+        && data.fuels.lpg is map
+        && data.fuels.petrol is map
+        && data.fuels.diesel is map
+        && (!('deleted' in data) || data.deleted is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.serverUpdatedAt is timestamp;
+    }
+
+    function isValidStation(data, userId, stationId) {
+      return data is map
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'name', 'accentColor', 'instantDiscount',
+          'percentDiscount', 'cashbackPercent', 'monthlyLimitLiters',
+          'note', 'deleted', 'createdAt', 'updatedAt', 'serverUpdatedAt'
+        ])
+        && data.ownerId == userId
+        && data.id == stationId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.accentColor is string && data.accentColor.size() == 7 && data.accentColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.instantDiscount is map
+        && data.instantDiscount.keys().hasOnly(['lpg', 'petrol', 'diesel'])
+        && data.instantDiscount['lpg'] is number && data.instantDiscount['lpg'] >= 0 && data.instantDiscount['lpg'] <= 200
+        && data.instantDiscount['petrol'] is number && data.instantDiscount['petrol'] >= 0 && data.instantDiscount['petrol'] <= 200
+        && data.instantDiscount['diesel'] is number && data.instantDiscount['diesel'] >= 0 && data.instantDiscount['diesel'] <= 200
+        && data.percentDiscount is number && data.percentDiscount >= 0 && data.percentDiscount <= 100
+        && data.cashbackPercent is number && data.cashbackPercent >= 0 && data.cashbackPercent <= 100
+        && data.monthlyLimitLiters is number && data.monthlyLimitLiters >= 0 && data.monthlyLimitLiters <= 10000
+        && data.note is string && data.note.size() <= 300
+        && (!('deleted' in data) || data.deleted is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.serverUpdatedAt is timestamp;
+    }
+
+    function isValidRefuel(data, userId, refuelId) {
+      return data is map
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'vehicleId', 'fuelType', 'date', 'odometer',
+          'liters', 'stationName', 'pumpPrice', 'instantDiscount',
+          'percentDiscount', 'cashbackPercent', 'fullTank', 'note', 'deleted',
+          'createdAt', 'updatedAt', 'serverUpdatedAt'
+        ])
+        && data.ownerId == userId
+        && data.id == refuelId
+        && isValidId(data.vehicleId)
+        && isValidFuelType(data.fuelType)
+        && isValidDateStr(data.date)
+        && data.odometer is number && data.odometer >= 0 && data.odometer <= 5000000
+        && data.liters is number && data.liters >= 0.01 && data.liters <= 2000
+        && data.stationName is string && data.stationName.size() >= 1 && data.stationName.size() <= 80
+        && data.pumpPrice is number && data.pumpPrice >= 0.01 && data.pumpPrice <= 500
+        && data.instantDiscount is number && data.instantDiscount >= 0 && data.instantDiscount <= 200
+        && data.percentDiscount is number && data.percentDiscount >= 0 && data.percentDiscount <= 100
+        && data.cashbackPercent is number && data.cashbackPercent >= 0 && data.cashbackPercent <= 100
+        && data.fullTank is bool
+        && (!('note' in data) || (data.note is string && data.note.size() <= 500))
+        && (!('deleted' in data) || data.deleted is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.serverUpdatedAt is timestamp;
+    }
+
+    function isValidService(data, userId, serviceId) {
+      return data is map
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'vehicleId', 'category', 'title', 'date',
+          'odometer', 'cost', 'intervalKm', 'isLpgSpecific', 'note', 'deleted',
+          'createdAt', 'updatedAt', 'serverUpdatedAt'
+        ])
+        && data.ownerId == userId
+        && data.id == serviceId
+        && isValidId(data.vehicleId)
+        && data.category in ['lpg', 'engine', 'chassis', 'other']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && isValidDateStr(data.date)
+        && data.odometer is number && data.odometer >= 0 && data.odometer <= 5000000
+        && data.cost is number && data.cost >= 0 && data.cost <= 5000000
+        && (!('intervalKm' in data) || (data.intervalKm is number && data.intervalKm >= 0 && data.intervalKm <= 500000))
+        && data.isLpgSpecific is bool
+        && (!('note' in data) || (data.note is string && data.note.size() <= 500))
+        && (!('deleted' in data) || data.deleted is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.serverUpdatedAt is timestamp;
+    }
+
+    // --- User-scoped collections: path-bound isolation with zero get()/exists() reads ---
+    match /users/{userId} {
+      allow read, write: if false;
+
+      match /settings/{settingsId} {
+        allow get: if isOwner(userId) && isValidId(settingsId);
+        allow list: if false;
+        allow create: if isOwner(userId)
+          && isVerified()
+          && isValidId(settingsId)
+          && settingsId == 'main'
+          && isValidUserSettings(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && incoming().serverUpdatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isVerified()
+          && isValidId(settingsId)
+          && settingsId == 'main'
+          && isValidUserSettings(incoming(), userId)
+          && (!('ownerId' in existing()) || incoming().ownerId == existing().ownerId)
+          && incoming().updatedAt == request.time
+          && incoming().serverUpdatedAt == request.time
+          && (
+            // Full owner overwrite (setDoc) is fully schema-validated by isValidUserSettings above
+            incoming().createdAt == request.time
+            // Incremental partial update keeps createdAt immutable and strictly allowlists changed keys
+            || ('createdAt' in existing()
+              && incoming().createdAt == existing().createdAt
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'activeVehicleId', 'activeStationId', 'activeFuelForStationBadge',
+                'calcMode', 'horizon', 'customKm', 'costBase',
+                'sensitivityPct', 'includeWarmupInLpg', 'theme', 'updatedAt', 'serverUpdatedAt'
+              ]))
+          );
+        allow delete: if isOwner(userId) && isVerified() && isValidId(settingsId) && settingsId == 'main';
+      }
+
+      match /vehicles/{vehicleId} {
+        allow get: if isOwner(userId) && isValidId(vehicleId);
+        // Single-field delta queries on serverUpdatedAt without composite index overhead
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isVerified()
+          && isValidId(vehicleId)
+          && isValidVehicle(incoming(), userId, vehicleId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && incoming().serverUpdatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isVerified()
+          && isValidId(vehicleId)
+          && isValidVehicle(incoming(), userId, vehicleId)
+          && (!('ownerId' in existing()) || incoming().ownerId == existing().ownerId)
+          && (!('id' in existing()) || incoming().id == existing().id)
+          && incoming().updatedAt == request.time
+          && incoming().serverUpdatedAt == request.time
+          && (
+            // Full owner overwrite (setDoc) is fully schema-validated by isValidVehicle above
+            incoming().createdAt == request.time
+            || ('createdAt' in existing()
+              && incoming().createdAt == existing().createdAt
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'name', 'fuelSystemLabel', 'odometer', 'monthlyKm',
+                'hasLpg', 'lpgInstallCost', 'lpgRegistrationCost', 'lpgInstallOdometer',
+                'lpgWarmupPetrolPer100', 'lpgMaintenanceSurchargePerKm', 'fuels',
+                'deleted', 'updatedAt', 'serverUpdatedAt'
+              ]))
+          );
+        allow delete: if isOwner(userId) && isVerified() && isValidId(vehicleId);
+      }
+
+      match /stations/{stationId} {
+        allow get: if isOwner(userId) && isValidId(stationId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isVerified()
+          && isValidId(stationId)
+          && isValidStation(incoming(), userId, stationId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && incoming().serverUpdatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isVerified()
+          && isValidId(stationId)
+          && isValidStation(incoming(), userId, stationId)
+          && (!('ownerId' in existing()) || incoming().ownerId == existing().ownerId)
+          && (!('id' in existing()) || incoming().id == existing().id)
+          && incoming().updatedAt == request.time
+          && incoming().serverUpdatedAt == request.time
+          && (
+            incoming().createdAt == request.time
+            || ('createdAt' in existing()
+              && incoming().createdAt == existing().createdAt
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'name', 'accentColor', 'instantDiscount', 'percentDiscount',
+                'cashbackPercent', 'monthlyLimitLiters', 'note',
+                'deleted', 'updatedAt', 'serverUpdatedAt'
+              ]))
+          );
+        allow delete: if isOwner(userId) && isVerified() && isValidId(stationId);
+      }
+
+      match /refuels/{refuelId} {
+        allow get: if isOwner(userId) && isValidId(refuelId);
+        allow list: if isOwner(userId);
+        // No exists()/get() lookup here to avoid +1 billed document read per write
+        allow create: if isOwner(userId)
+          && isVerified()
+          && isValidId(refuelId)
+          && isValidRefuel(incoming(), userId, refuelId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && incoming().serverUpdatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isVerified()
+          && isValidId(refuelId)
+          && isValidRefuel(incoming(), userId, refuelId)
+          && (!('ownerId' in existing()) || incoming().ownerId == existing().ownerId)
+          && (!('id' in existing()) || incoming().id == existing().id)
+          && incoming().updatedAt == request.time
+          && incoming().serverUpdatedAt == request.time
+          && (
+            incoming().createdAt == request.time
+            || ('createdAt' in existing()
+              && incoming().createdAt == existing().createdAt
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'vehicleId', 'fuelType', 'date', 'odometer', 'liters',
+                'stationName', 'pumpPrice', 'instantDiscount',
+                'percentDiscount', 'cashbackPercent', 'fullTank', 'note',
+                'deleted', 'updatedAt', 'serverUpdatedAt'
+              ]))
+          );
+        allow delete: if isOwner(userId) && isVerified() && isValidId(refuelId);
+      }
+
+      match /services/{serviceId} {
+        allow get: if isOwner(userId) && isValidId(serviceId);
+        allow list: if isOwner(userId);
+        // No exists()/get() lookup here to avoid +1 billed document read per write
+        allow create: if isOwner(userId)
+          && isVerified()
+          && isValidId(serviceId)
+          && isValidService(incoming(), userId, serviceId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && incoming().serverUpdatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isVerified()
+          && isValidId(serviceId)
+          && isValidService(incoming(), userId, serviceId)
+          && (!('ownerId' in existing()) || incoming().ownerId == existing().ownerId)
+          && (!('id' in existing()) || incoming().id == existing().id)
+          && incoming().updatedAt == request.time
+          && incoming().serverUpdatedAt == request.time
+          && (
+            incoming().createdAt == request.time
+            || ('createdAt' in existing()
+              && incoming().createdAt == existing().createdAt
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'vehicleId', 'category', 'title', 'date', 'odometer',
+                'cost', 'intervalKm', 'isLpgSpecific', 'note',
+                'deleted', 'updatedAt', 'serverUpdatedAt'
+              ]))
+          );
+        allow delete: if isOwner(userId) && isVerified() && isValidId(serviceId);
+      }
+    }
+  }
+}
