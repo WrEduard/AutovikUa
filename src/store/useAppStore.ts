@@ -580,9 +580,37 @@ export const useAppStore = create<AppStoreState>((set, get) => {
         await signInWithPopup(auth, googleProvider);
         get().showToast('Вхід виконано успішно');
       } catch (err) {
-        const msg = err instanceof Error ? err.message : '';
-        if (msg.includes('popup-closed-by-user')) return;
-        get().showToast('Не вдалося увійти через Google', 'error');
+        const code =
+          typeof err === 'object' && err !== null && 'code' in err
+            ? String((err as { code?: unknown }).code ?? '')
+            : '';
+        if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+          return;
+        }
+        console.error('Google Sign-In failed:', code, err);
+        if (code === 'auth/unauthorized-domain') {
+          get().showToast(
+            `Домен «${window.location.hostname}» не дозволено в Firebase Auth → Authorized domains`,
+            'error'
+          );
+          return;
+        }
+        if (code === 'auth/popup-blocked') {
+          get().showToast('Браузер заблокував вікно входу Google. Дозвольте спливаючі вікна.', 'error');
+          return;
+        }
+        if (code === 'auth/invalid-api-key' || code === 'auth/configuration-not-found') {
+          get().showToast('Перевірте змінні VITE_FIREBASE_* у налаштуваннях Netlify.', 'error');
+          return;
+        }
+        if (code === 'auth/network-request-failed') {
+          get().showToast('Помилка мережі під час входу через Google.', 'error');
+          return;
+        }
+        get().showToast(
+          code ? `Не вдалося увійти через Google (${code})` : 'Не вдалося увійти через Google',
+          'error'
+        );
       }
     },
 
