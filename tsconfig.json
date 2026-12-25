@@ -17,12 +17,18 @@
     "allowJs": true,
     "jsx": "react-jsx",
     "paths": {
+      "@autovikua/core": [
+        "./packages/core/src/index.ts"
+      ],
+      "@autovikua/core/*": [
+        "./packages/core/src/*"
+      ],
       "@/*": [
-        "./*"
+        "./apps/web/*"
       ]
     },
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": ["dist"]
+  "exclude": ["dist", "apps/web/dist", "apps/mobile"]
 }

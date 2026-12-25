@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@autovikua/core": ["../../packages/core/src/index.ts"],
+      "@autovikua/core/*": ["../../packages/core/src/*"],
+      "@/*": ["./*"]
+    }
+  },
+  "include": ["src", "../../packages/core/src", "../../firebase-applet-config.json"],
+  "exclude": ["dist", "node_modules"]
+}

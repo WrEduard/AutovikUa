@@ -1,0 +1,14 @@
+[build]
+  command = "npm run build --workspace=apps/web"
+  publish = "apps/web/dist"
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- apps/web packages/core package.json package-lock.json"
+
+[build.environment]
+  # Firebase Web SDK config is public client-side configuration (protected by Firestore Security Rules)
+  SECRETS_SCAN_OMIT_PATHS = "firebase-applet-config.json,security_spec.md,dist/**"
+  SECRETS_SCAN_OMIT_KEYS = "VITE_FIREBASE_API_KEY,VITE_FIREBASE_AUTH_DOMAIN,VITE_FIREBASE_PROJECT_ID,VITE_FIREBASE_STORAGE_BUCKET,VITE_FIREBASE_MESSAGING_SENDER_ID,VITE_FIREBASE_APP_ID,VITE_FIREBASE_FIRESTORE_DATABASE_ID,VITE_FIREBASE_MEASUREMENT_ID"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

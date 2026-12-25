@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "AutovikUA",
+    "slug": "autovikua",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "scheme": "autovikua",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ua.autovik.app"
+    },
+    "android": {
+      "package": "ua.autovik.app"
+    }
+  }
+}
