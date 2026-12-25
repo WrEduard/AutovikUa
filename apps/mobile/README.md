@@ -1,8 +1,16 @@
 # AutovikUA Mobile (Expo / React Native)
 
-Цей додаток використовує спільне ядро `@autovikua/core` (типи, розрахунки, `FUEL.UA`, Zustand-стор, синхронізація з Firestore).
+Повна мобільна версія AutovikUA на базі Expo SDK 53, яка використовує спільне ядро `@autovikua/core` (типи, розрахунки, `FUEL.UA`, Zustand-стор, синхронізація з Firestore).
 
-> Папка `apps/mobile` тимчасово не додана до кореневого `workspaces`, щоб не встановлювати великі залежності React Native у веб-контейнері та не уповільнювати деплой на Netlify.
+## Що вже реалізовано
+
+- **4 екрани:** Розрахунок (`CalculatorScreen`), Заправки (`RefuelsScreen`), Сервіс / ТО (`ServiceScreen`), Окупність ГБО з SVG-графіком (`PaybackScreen`).
+- **4 модальні вікна:** Швидке додавання/редагування заправок і ТО (`QuickAddModal` з `FUEL.UA`), Гараж авто (`VehicleModal`), Пресети АЗС (`StationModal`, чернеткове редагування по «Оновити»), Профіль/хмарна синхронізація/тема (`SettingsModal`).
+- **Світла й темна теми**, спільна палітра з веб-версією.
+- **Локальна персистентність:** `AsyncStorage` із синхронним кешем (`hydrateMobileStorage`), що ініціалізується до підключення Firebase Auth.
+- **Monorepo-конфігурація:** `metro.config.js` та `babel.config.js` налаштовані на імпорт `@autovikua/core`.
+
+> Папка `apps/mobile` свідомо не додана до кореневого `"workspaces"`, щоб не встановлювати важкі залежності React Native у веб-контейнері та не сповільнювати деплой на Netlify.
 
 ## Запуск локально
 
@@ -11,14 +19,16 @@
    ```bash
    npm install
    ```
-3. Створіть `apps/mobile/.env` зі змінними Firebase (`EXPO_PUBLIC_FIREBASE_*` за аналогією з кореневим `.env.example`).
-4. Запустіть Expo:
+3. Скопіюйте `apps/mobile/.env.example` у `apps/mobile/.env` і вставте значення з вашого Firebase-проєкту (`EXPO_PUBLIC_FIREBASE_*`).
+4. Перевірте типи та запустіть Expo:
    ```bash
+   npm run typecheck --workspace=apps/mobile
    npm run start --workspace=apps/mobile
    ```
 
-## Що підключити для повної мобільної версії
+## Нативний Google Sign-In
 
-- **Сховище:** у `src/bootstrap.mobile.ts` замініть `createMemoryStorage()` на `react-native-mmkv` (синхронне сховище).
-- **Google-вхід:** підключіть `@react-native-google-signin/google-signin` (або `expo-auth-session`) + `signInWithCredential` у `configurePlatform({ signInWithGoogle })`.
-- **Екрани:** додайте UI на React Native + NativeWind (або StyleSheet), використовуючи той самий `useAppStore` і `computeFuelComparison` з `@autovikua/core`.
+У `src/bootstrap.mobile.ts` підготовано точку інтеграції `configurePlatform({ signInWithGoogle })`. Щоб увімкнути вхід Google на iOS/Android:
+
+- Встановіть `@react-native-google-signin/google-signin` (або `expo-auth-session`), отримайте `idToken` та передайте його у `signInWithCredential(auth, GoogleAuthProvider.credential(idToken))`.
+- Для EAS Build створіть dev-client (`npx expo run:android` / `npx expo run:ios`).
