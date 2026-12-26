@@ -7,5 +7,5 @@
       "@autovikua/core/*": ["../../packages/core/src/*"]
     }
   },
-  "include": ["App.tsx", "src", "../../packages/core/src"]
+  "include": ["index.ts", "App.tsx", "src", "../../packages/core/src"]
 }
